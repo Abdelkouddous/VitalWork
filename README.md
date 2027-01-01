@@ -354,6 +354,9 @@ NODE_ENV=development
 PORT=5100
 MONGO_URL=mongodb+srv://your_username:your_password@cluster.mongodb.net/VitalWork
 JWT_SECRET=your_high_entropy_signing_secret_here
+ADMIN_EMAIL=owner@your-domain.com        # the only admin account
+ADMIN_PASSWORD=at_least_12_characters     # applied at every start
+SEED_DEMO_ACCOUNTS=true                  # false closes the public demo accounts
 JWT_EXPIRES_IN=1d
 
 # Third-Party API Credentials (Cloudinary)
@@ -391,9 +394,10 @@ For rapid stakeholder evaluation, testing, and continuous auditing, VitalWork pr
 
 | Role | Demo Account Email | Default Password | Capabilities & Access Bounds |
 |---|---|---|---|
-| **Platform Owner / CEO** | `abdelkouddoushamel@vitalwork.dz` *(alt: `admin@vitalwork.dz`)* | `password123` | Full access to CEO Command Centre, real-time analytics aggregation, financial MRR projections, system audit logs |
 | **Clinic / Hospital Employer** | `clinic@vitalwork.dz` *(alt: `employer1@vitalwork.dz`)* | `password123` | Hospital overview dashboard, vacancy posting, applicant pipeline review, candidate CV inspection |
 | **Healthcare Professional (Doctor)** | `doctor@vitalwork.dz` *(alt: `seeker1@vitalwork.dz`)* | `password123` | National 58-Wilayas job discovery, application tracking pipeline, verified clinical credentials manager |
+
+There is no public admin account: the owner signs in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Before real users join, set `SEED_DEMO_ACCOUNTS=false`.
 
 ---
 

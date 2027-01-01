@@ -1,5 +1,6 @@
 // inside authMiddleware.js
 import { verifyJWT } from "../utils/tokenUtils.js";
+import { isOwnerEmail } from "../utils/platformOwner.js";
 import User from "../models/UserModel.js";
 import ClinicProfile from "../models/ClinicProfileModel.js";
 import HealthCareProfessionalProfile from "../models/HealthCareProfessionalProfileModel.js";
@@ -81,11 +82,6 @@ export const authenticatePlatformOwner = async (req, res, next) => {
     );
   }
 
-  const rawAdminEmails = process.env.ADMIN_EMAIL || "abdelkouddoushamel@vitalwork.dz,admin@vitalwork.dz";
-  const allowedAdminEmails = rawAdminEmails
-    .split(",")
-    .map((e) => e.trim().toLowerCase());
-
   try {
     // Factor 2: Fetch the user record and compare email against platform owner list
     const user = await User.findById(req.user.userId).select("email role");
@@ -93,11 +89,7 @@ export const authenticatePlatformOwner = async (req, res, next) => {
       throw new Unauthenticated("User not found");
     }
 
-    const isAuthorizedAdmin =
-      user.role === "admin" &&
-      (allowedAdminEmails.includes(user.email.toLowerCase().trim()) ||
-        user.email.toLowerCase().trim() === "abdelkouddoushamel@vitalwork.dz" ||
-        user.email.toLowerCase().trim() === "admin@vitalwork.dz");
+    const isAuthorizedAdmin = user.role === "admin" && isOwnerEmail(user.email);
 
     if (!isAuthorizedAdmin) {
       console.warn(
@@ -166,9 +158,7 @@ export const ensureClinicApproved = async (req, res, next) => {
     }
 
     // Platform owner bypass — the CEO is never subject to approval workflows
-    const isOwner = process.env.ADMIN_EMAIL &&
-      user.email?.toLowerCase().trim() === process.env.ADMIN_EMAIL.toLowerCase().trim();
-    if (isOwner) return next();
+    if (user.role === "admin" && isOwnerEmail(user.email)) return next();
 
     const clinic = await ClinicProfile.findById(userId).select("status");
     if (!clinic) {
@@ -208,9 +198,7 @@ export const enforceClinicQuota = async (req, res, next) => {
     }
 
     // Platform owner bypass — CEO is never quota-gated
-    const isOwner = process.env.ADMIN_EMAIL &&
-      user.email?.toLowerCase().trim() === process.env.ADMIN_EMAIL.toLowerCase().trim();
-    if (isOwner) return next();
+    if (user.role === "admin" && isOwnerEmail(user.email)) return next();
 
     const clinic = await ClinicProfile.findById(userId).select(
       "lifetimeJobOffersCreated jobOffersQuota status"

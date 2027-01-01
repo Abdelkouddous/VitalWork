@@ -43,9 +43,7 @@ const ROLE_CONFIGS = {
     endpoint: "/admin/login",
     destination: "/dashboard/admin",
     confirmPath: "/confirm-account",
-    demoEmail: "abdelkouddoushamel@vitalwork.dz",
-    fallbackEmail: "admin@vitalwork.dz",
-    demoPassword: "password123",
+    // No demo login: the admin account is private.
     registerLink: null,
     forgotPasswordLink: "/forgot-password",
   },
@@ -77,7 +75,7 @@ const AuthWizardLogin = ({ defaultRole = "clinic" }) => {
       setForm((prev) => ({
         ...prev,
         email: urlEmail,
-        password: shouldAutofill ? currentRole.demoPassword : prev.password,
+        password: shouldAutofill ? currentRole.demoPassword ?? "" : prev.password,
       }));
       if (shouldAutofill) {
         setStep(2);
@@ -133,7 +131,7 @@ const AuthWizardLogin = ({ defaultRole = "clinic" }) => {
         res = await customFetch.post(currentRole.endpoint, form);
       } catch (primaryErr) {
         // If demo user and primary failed, retry with fallback test email
-        if (form.email === currentRole.demoEmail && currentRole.fallbackEmail) {
+        if (currentRole.fallbackEmail && form.email === currentRole.demoEmail) {
           res = await customFetch.post(currentRole.endpoint, {
             email: currentRole.fallbackEmail,
             password: form.password,
@@ -251,13 +249,6 @@ const AuthWizardLogin = ({ defaultRole = "clinic" }) => {
             >
               🩺 Demo Doctor
             </button>
-            <button
-              type="button"
-              onClick={() => handleApplyTemplate("admin")}
-              className="text-xs px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 font-medium hover:brightness-105 transition-all"
-            >
-              👑 Demo Admin
-            </button>
           </div>
         </div>
 
@@ -298,7 +289,7 @@ const AuthWizardLogin = ({ defaultRole = "clinic" }) => {
                     id="wizard-email"
                     type="email"
                     name="email"
-                    placeholder={`e.g. ${currentRole.demoEmail}`}
+                    placeholder={currentRole.demoEmail ? `e.g. ${currentRole.demoEmail}` : "Your admin email"}
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm transition-all focus:outline-none focus:ring-2"

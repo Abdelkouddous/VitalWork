@@ -3,6 +3,7 @@ import ClinicProfile from "../models/ClinicProfileModel.js";
 import Job from "../models/JobModel.js";
 import User from "../models/UserModel.js";
 import { createJWT } from "../utils/tokenUtils.js";
+import { isOwnerEmail } from "../utils/platformOwner.js";
 
 // Admin: Dedicated login for platform owner
 export const loginAdmin = async (req, res) => {
@@ -20,16 +21,7 @@ export const loginAdmin = async (req, res) => {
     }
 
     // Must be platform owner
-    const rawAdminEmails = process.env.ADMIN_EMAIL || "abdelkouddoushamel@vitalwork.dz,admin@vitalwork.dz";
-    const allowedAdminEmails = rawAdminEmails
-      .split(",")
-      .map((e) => e.trim().toLowerCase());
-
-    const isAuthorizedAdmin =
-      user.role === "admin" &&
-      (allowedAdminEmails.includes(user.email.toLowerCase()) ||
-        user.email.toLowerCase() === "abdelkouddoushamel@vitalwork.dz" ||
-        user.email.toLowerCase() === "admin@vitalwork.dz");
+    const isAuthorizedAdmin = user.role === "admin" && isOwnerEmail(user.email);
 
     if (!isAuthorizedAdmin) {
       return res.status(StatusCodes.FORBIDDEN).json({ message: "Access denied. Not an administrator." });

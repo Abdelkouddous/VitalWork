@@ -92,7 +92,6 @@ export const getAllClinics = async (req, res) => {
 export const updateUser = async (req, res) => {
   try {
     console.log("=== Starting updateUser ===");
-    console.log("Request body:", req.body);
     console.log("Request file:", req.file);
 
     // SECURITY-03: Explicit field whitelist — privileged fields (status, plan, quota)

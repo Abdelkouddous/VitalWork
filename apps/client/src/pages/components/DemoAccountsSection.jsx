@@ -1,26 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiShield, FiPlusCircle, FiUserCheck, FiArrowRight, FiCheck, FiCopy, FiZap } from "react-icons/fi";
+import { FiPlusCircle, FiUserCheck, FiArrowRight, FiCheck, FiCopy, FiZap } from "react-icons/fi";
 import { toast } from "react-toastify";
 import customFetch from "../../utils/customFetch";
 import Wrapper from "../../assets/wrappers/DemoAccountsWrapper";
 
 const DEMO_ACCOUNTS = [
-  {
-    roleId: "admin",
-    roleName: "CEO / Platform Admin",
-    badge: "Full System Authority",
-    roleClass: "admin",
-    icon: <FiShield />,
-    description: "Access high-level clinical metrics, user administration, financial telemetry, and security moderation.",
-    email: "abdelkouddoushamel@vitalwork.dz",
-    fallbackEmail: "admin@vitalwork.dz",
-    password: "password123",
-    loginEndpoint: "/admin/login",
-    destinationPath: "/dashboard/admin",
-    wizardLoginPath: "/admin/login",
-    features: ["Real-time KPI Engine", "Recruiter Verification", "Financial MRR Projections", "System Audit Logs"],
-  },
   {
     roleId: "clinic",
     roleName: "Medical Clinic / Hospital",

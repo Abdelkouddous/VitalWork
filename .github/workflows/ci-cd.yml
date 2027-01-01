@@ -37,6 +37,11 @@ jobs:
       - name: Run linting
         run: npm run lint || true
 
+      - name: Test admin and demo accounts
+        run: npm run test:accounts
+        env:
+          MONGO_URL: mongodb://localhost:27017/VitalWork-accounts-test
+
       - name: Run unit tests
         run: npm run test:ci
         env:

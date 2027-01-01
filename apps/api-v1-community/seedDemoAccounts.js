@@ -1,136 +1,122 @@
 import "dotenv/config";
+import crypto from "crypto";
 import mongoose from "mongoose";
 import User from "./models/UserModel.js";
 import ClinicProfile from "./models/ClinicProfileModel.js";
+import { ownerEmails } from "./utils/platformOwner.js";
 import HealthCareProfessionalProfile from "./models/HealthCareProfessionalProfileModel.js";
 
-export async function seedDemoAccounts() {
-  try {
-    if (mongoose.connection.readyState === 0) {
-      await mongoose.connect(process.env.MONGO_URL);
+// These passwords are public (this repository, the login page), so they may only open demo accounts.
+const PUBLIC_PASSWORD = "password123";
+const MIN_ADMIN_PASSWORD = 12;
+const DEMO_ACCOUNTS = {
+  "clinic@vitalwork.dz": "clinic",
+  "employer1@vitalwork.dz": "clinic",
+  "doctor@vitalwork.dz": "healthcareprofessional",
+  "seeker1@vitalwork.dz": "healthcareprofessional",
+};
+const randomPassword = () => crypto.randomBytes(32).toString("base64url");
+
+/** Creates the account, or brings its password and role in line. */
+async function ensureUser(email, password, role) {
+  const user = await User.findOne({ email }).select("+password");
+  if (!user) return User.create({ email, password, role, isConfirmed: true });
+  if (!(await user.correctPassword(password, user.password))) user.password = password;
+  user.role = role;
+  user.isConfirmed = true;
+  return user.save();
+}
+
+/** No account other than the demo ones may keep the public password: give it a random one nobody knows. */
+async function lockPublicPasswords(keep) {
+  const suspects = await User.find({
+    $or: [{ role: "admin" }, { email: { $in: Object.keys(DEMO_ACCOUNTS) } }],
+  }).select("+password");
+  for (const user of suspects) {
+    if (keep.includes(user.email)) continue;
+    if (await user.correctPassword(PUBLIC_PASSWORD, user.password)) {
+      user.password = randomPassword();
+      await user.save();
+      console.warn(`[Security] ${user.email} used the public password: locked`);
     }
-    console.log("Connected to MongoDB Atlas for Demo Accounts seeding...");
-
-    // 1. ADMIN ACCOUNTS
-    const adminEmails = ["abdelkouddoushamel@vitalwork.dz", "admin@vitalwork.dz"];
-    for (const email of adminEmails) {
-      let user = await User.findOne({ email }).select("+password");
-      if (!user) {
-        user = new User({
-          email,
-          password: "password123",
-          role: "admin",
-          isConfirmed: true,
-        });
-        await user.save();
-        console.log(`Created admin user: ${email} (${user._id})`);
-      } else {
-        const matches = await user.correctPassword("password123", user.password);
-        if (!matches || !user.isConfirmed || user.role !== "admin") {
-          user.password = "password123";
-          user.role = "admin";
-          user.isConfirmed = true;
-          await user.save();
-          console.log(`Updated admin user: ${email} (${user._id})`);
-        }
-      }
-
-      await ClinicProfile.findByIdAndUpdate(
-        user._id,
-        {
-          name: "Abdelkouddous",
-          hospitalName: "VitalWork Headquarters",
-          location: "Algiers",
-          status: "approved",
-        },
-        { upsert: true, new: true }
-      );
-    }
-
-    // 2. CLINIC ACCOUNTS
-    const clinicEmails = ["clinic@vitalwork.dz", "employer1@vitalwork.dz"];
-    for (const email of clinicEmails) {
-      let user = await User.findOne({ email }).select("+password");
-      if (!user) {
-        user = new User({
-          email,
-          password: "password123",
-          role: "clinic",
-          isConfirmed: true,
-        });
-        await user.save();
-        console.log(`Created clinic user: ${email} (${user._id})`);
-      } else {
-        const matches = await user.correctPassword("password123", user.password);
-        if (!matches || !user.isConfirmed || user.role !== "clinic") {
-          user.password = "password123";
-          user.role = "clinic";
-          user.isConfirmed = true;
-          await user.save();
-          console.log(`Updated clinic user: ${email} (${user._id})`);
-        }
-      }
-
-      await ClinicProfile.findByIdAndUpdate(
-        user._id,
-        {
-          name: "Dr. Mustapha Bensalah",
-          hospitalName: "Clinique El Azhar",
-          location: "Algiers",
-          status: "approved",
-        },
-        { upsert: true, new: true }
-      );
-    }
-
-    // 3. HEALTHCARE PROFESSIONAL ACCOUNTS
-    const doctorEmails = ["doctor@vitalwork.dz", "seeker1@vitalwork.dz"];
-    for (const email of doctorEmails) {
-      let user = await User.findOne({ email }).select("+password");
-      if (!user) {
-        user = new User({
-          email,
-          password: "password123",
-          role: "healthcareprofessional",
-          isConfirmed: true,
-        });
-        await user.save();
-        console.log(`Created doctor user: ${email} (${user._id})`);
-      } else {
-        const matches = await user.correctPassword("password123", user.password);
-        if (!matches || !user.isConfirmed || user.role !== "healthcareprofessional") {
-          user.password = "password123";
-          user.role = "healthcareprofessional";
-          user.isConfirmed = true;
-          await user.save();
-          console.log(`Updated doctor user: ${email} (${user._id})`);
-        }
-      }
-
-      await HealthCareProfessionalProfile.findByIdAndUpdate(
-        user._id,
-        {
-          name: "Dr. Amina",
-          lastName: "Bouzid",
-          specialization: "Cardiologist",
-          location: "Algiers",
-          phoneNumber: "+213555123456",
-          bio: "Cardiologue clinicienne au CHU Mustapha Pacha, diplômée de la Faculté de Médecine d'Alger.",
-          experience: "7 ans d'expérience clinique",
-          education: "Doctorat en Médecine - Université d'Alger",
-          skills: ["Auscultation", "ECG Reading", "Cardiology"],
-          languages: ["Arabic", "French", "English"],
-        },
-        { upsert: true, new: true }
-      );
-    }
-
-    console.log("All demo accounts verified and synchronized in database!");
-    return true;
-  } catch (error) {
-    console.error("Error seeding demo accounts:", error);
-    throw error;
   }
+}
+
+/** The owner's account. ADMIN_PASSWORD is the only source of its password: change it there and restart. */
+async function ensureAdmin() {
+  const [email] = ownerEmails();
+  const password = process.env.ADMIN_PASSWORD || "";
+  if (!email || !password) {
+    console.warn("[Security] ADMIN_EMAIL and ADMIN_PASSWORD are not both set: no admin account was prepared");
+    return;
+  }
+  if (password.length < MIN_ADMIN_PASSWORD || password === PUBLIC_PASSWORD) {
+    console.error(`[Security] ADMIN_PASSWORD ignored: use at least ${MIN_ADMIN_PASSWORD} characters`);
+    return;
+  }
+  if (email in DEMO_ACCOUNTS) {
+    console.error("[Security] ADMIN_EMAIL is a public demo account: no admin account was prepared");
+    return;
+  }
+  const user = await ensureUser(email, password, "admin");
+  await ClinicProfile.findByIdAndUpdate(
+    user._id,
+    { $set: { status: "approved" }, $setOnInsert: { name: "Platform owner", hospitalName: "VitalWork", location: "Algiers" } },
+    { upsert: true }
+  );
+}
+
+async function ensureDemoAccounts() {
+  // Clinics
+  const clinicEmails = ["clinic@vitalwork.dz", "employer1@vitalwork.dz"];
+  for (const email of clinicEmails) {
+    const user = await ensureUser(email, PUBLIC_PASSWORD, DEMO_ACCOUNTS[email]);
+
+    await ClinicProfile.findByIdAndUpdate(
+      user._id,
+      {
+        name: "Dr. Mustapha Bensalah",
+        hospitalName: "Clinique El Azhar",
+        location: "Algiers",
+        status: "approved",
+      },
+      { upsert: true, new: true }
+    );
+  }
+
+  // Healthcare professionals
+  const doctorEmails = ["doctor@vitalwork.dz", "seeker1@vitalwork.dz"];
+  for (const email of doctorEmails) {
+    const user = await ensureUser(email, PUBLIC_PASSWORD, DEMO_ACCOUNTS[email]);
+
+    await HealthCareProfessionalProfile.findByIdAndUpdate(
+      user._id,
+      {
+        name: "Dr. Amina",
+        lastName: "Bouzid",
+        specialization: "Cardiologist",
+        location: "Algiers",
+        phoneNumber: "+213555123456",
+        bio: "Cardiologue clinicienne au CHU Mustapha Pacha, diplômée de la Faculté de Médecine d'Alger.",
+        experience: "7 ans d'expérience clinique",
+        education: "Doctorat en Médecine - Université d'Alger",
+        skills: ["Auscultation", "ECG Reading", "Cardiology"],
+        languages: ["Arabic", "French", "English"],
+      },
+      { upsert: true, new: true }
+    );
+  }
+}
+
+/** Runs at every start. SEED_DEMO_ACCOUNTS=false closes the public demo accounts (for a real launch). */
+export async function seedDemoAccounts() {
+  if (mongoose.connection.readyState === 0) await mongoose.connect(process.env.MONGO_URL);
+  const demo = process.env.SEED_DEMO_ACCOUNTS !== "false";
+  await lockPublicPasswords(demo ? Object.keys(DEMO_ACCOUNTS) : []);
+  await ensureAdmin();
+  if (demo) await ensureDemoAccounts();
+  console.log(`Accounts checked (demo accounts ${demo ? "on" : "off"})`);
+  return true;
 }
 
 if (process.argv[1] && process.argv[1].endsWith("seedDemoAccounts.js")) {
