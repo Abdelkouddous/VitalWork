@@ -5,7 +5,8 @@ import path from "path";
 
 const ARTIFACTS_DIR = "/Users/morsistoredz/.gemini/antigravity/brain/51d828d2-0e83-47bf-8353-9825e0a0aa39";
 const BASE_URL = "http://localhost:5173";
-const MONGO_URL = "mongodb+srv://abdelkouddoushamel:secret12345@cluster1.lxsq5.mongodb.net/";
+const MONGO_URL = process.env.MONGO_URL;
+if (!MONGO_URL) throw new Error("Set MONGO_URL first");
 
 // Generate paths for outputs
 const getPath = (name) => path.join(ARTIFACTS_DIR, name);

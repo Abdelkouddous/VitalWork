@@ -171,11 +171,7 @@ const connectDB = async () => {
 
   while (retries < MAX_RETRIES) {
     try {
-      console.log(
-        "Connecting to MongoDB with URL:",
-        process.env.MONGO_URL,
-        "..."
-      ); // Log connection string
+      console.log("Connecting to MongoDB..."); // never log MONGO_URL: it holds the password
       await mongoose.connect(process.env.MONGO_URL, {
         // useNewUrlParser: true, // Added option
         // useUnifiedTopology: true, // Added option
