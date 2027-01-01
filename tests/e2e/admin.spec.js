@@ -35,8 +35,8 @@ test.describe("Admin Dashboard Security & Layout", () => {
   test("admin user visiting admin dashboard should load layout and allow switching tabs", async ({ page }) => {
     // 1. Log in as administrator
     await page.goto("/login");
-    await page.fill('input[name="email"]', "abdelkouddoushamel@vitalwork.dz");
-    await page.fill('input[name="password"]', "password123");
+    await page.fill('input[name="email"]', process.env.ADMIN_EMAIL);
+    await page.fill('input[name="password"]', process.env.ADMIN_PASSWORD);
     await page.click('button[type="submit"]');
 
     // Wait for redirect

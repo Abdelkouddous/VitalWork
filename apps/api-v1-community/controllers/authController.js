@@ -10,11 +10,8 @@ import ClinicProfile from '../models/ClinicProfileModel.js';
 
 
 export const register = async (req, res, next) => {
-  const isFirstAccount = (await User.countDocuments({})) === 0;
-  const role = isFirstAccount ? "admin" : "clinic";
-  req.body.role = role;
-  
-  /******  963f48b7-65da-4ecb-a302-c748a799047a  *******/
+  // Sign-up never creates an admin: that account comes only from ADMIN_EMAIL / ADMIN_PASSWORD.
+  req.body.role = "clinic";
   try {
     // Rely on UserModel's pre('save') hook for hashing
     const user = await User.create(req.body);
@@ -55,7 +52,6 @@ export const register = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    console.log(req.body);
 
     if (!email || !password) {
       throw new Unauthenticated("Please provide all values");
